@@ -1,0 +1,21 @@
+search:
+1. employment
+2. Canada pension plan
+3. legislation (hover) click
+4. hover both docs, click french
+5. back
+6. back
+7. scroll amendments on Canada pension plan
+
+curl -X POST "http://localhost:8000/api/rag/cache/clear"
+
+Chat:
+What are the basic personal income tax deductions?
+What are RRSP contribution limits?
+Compare employment insurance eligibility for citizens vs permanent residents
+
+Compliance:
+1. Sarah Johnson
+2. 123-456-789
+3. canadian citizen
+4. 600
