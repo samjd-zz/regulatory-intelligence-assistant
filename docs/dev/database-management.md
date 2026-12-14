@@ -27,6 +27,41 @@ The Regulatory Intelligence Assistant uses a **dual-database architecture** comb
 
 ## PostgreSQL - Structured Data
 
+### Backend restart loop during migrations (issue #19)
+
+Older checkouts can fail on a fresh database with
+`DuplicateTable: relation "document_metadata" already exists`. Two parallel
+schema-sync revisions (`03d196580ff8` and `78dc791e15d0`) repeated the same DDL
+before their merge. Each now checks Alembic's recorded revisions and skips the
+duplicate sync if its sibling has already run. Both revision IDs are retained
+so databases already on either branch can upgrade.
+
+After updating to the fixed code, restart the backend from the repository root:
+
+```bash
+git pull
+docker compose up -d --build backend
+docker compose logs --tail=100 backend
+docker compose exec backend alembic current
+```
+
+The backend retries `alembic upgrade head` automatically. The current head is
+`b55b4b527f0e`. Do not delete database volumes or use `alembic stamp` to bypass
+the failing migration. The existing final migration removes the retired
+`documents` tables; active application tables remain intact.
+
+To regression-test fresh installation, upgrades from either sync branch, and
+repeated startup without invoking unrelated service fixtures:
+
+```bash
+MIGRATION_TEST_DATABASE_URL=postgresql://USER:PASSWORD@HOST:PORT/postgres \
+  python -m pytest --confcutdir=backend/tests/migrations \
+  backend/tests/migrations/test_startup_migrations.py
+```
+
+Use a disposable PostgreSQL 16 test server and a role with `CREATEDB` permission.
+The tests create uniquely named databases and remove only those databases.
+
 ### Purpose
 - **User Management**: Authentication, profiles, permissions
 - **Metadata Storage**: Document metadata, search indexes, cache
